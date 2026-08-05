@@ -135,7 +135,7 @@ def test_google_api():
             return False
         
         genai.configure(api_key=GOOGLE_API_KEY)
-        model = genai.GenerativeModel("gemini-1.5-flash")
+        model = genai.GenerativeModel("gemini-flash-latest")
         
         # Simple test query
         response = model.generate_content("Respond with 'API Connection OK'")

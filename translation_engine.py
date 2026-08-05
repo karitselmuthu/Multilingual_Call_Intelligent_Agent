@@ -5,10 +5,27 @@ Handles simultaneous translation to multiple target languages
 
 import asyncio
 import logging
+import os
+import tempfile
 from typing import Dict, List
+import edge_tts
 import google.generativeai as genai
+from gtts import gTTS
 
 logger = logging.getLogger(__name__)
+
+# Neural male/female voice pairs per language (edge-tts). Punjabi has no
+# edge-tts voice, so it falls back to gTTS's single voice for both genders.
+VOICE_MAP: Dict[str, Dict[str, str]] = {
+    "hi": {"male": "hi-IN-MadhurNeural", "female": "hi-IN-SwaraNeural"},
+    "ta": {"male": "ta-IN-ValluvarNeural", "female": "ta-IN-PallaviNeural"},
+    "te": {"male": "te-IN-MohanNeural", "female": "te-IN-ShrutiNeural"},
+    "kn": {"male": "kn-IN-GaganNeural", "female": "kn-IN-SapnaNeural"},
+    "ml": {"male": "ml-IN-MidhunNeural", "female": "ml-IN-SobhanaNeural"},
+    "mr": {"male": "mr-IN-ManoharNeural", "female": "mr-IN-AarohiNeural"},
+    "gu": {"male": "gu-IN-NiranjanNeural", "female": "gu-IN-DhwaniNeural"},
+    "bn": {"male": "bn-IN-BashkarNeural", "female": "bn-IN-TanishaaNeural"},
+}
 
 TARGET_LANGUAGES = {
     "hi": "Hindi",
@@ -35,7 +52,7 @@ class TranslationEngine:
             api_key: Google Generative AI API key
         """
         genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel("gemini-1.5-flash")
+        self.model = genai.GenerativeModel("gemini-flash-latest")
         self.target_languages = TARGET_LANGUAGES
         self.translation_cache: Dict[str, Dict[str, str]] = {}
 
@@ -133,6 +150,30 @@ Only provide the translations, nothing else."""
                 translations[lang_code] = ""
 
         return translations
+
+    async def text_to_speech(
+        self, text: str, lang_code: str, gender: str = "female"
+    ) -> str:
+        """
+        Synthesize speech for a translation and save it to a temp mp3 file
+
+        Args:
+            text: Text to speak
+            lang_code: Target language code (e.g. 'hi', 'ta')
+            gender: 'male' or 'female'
+
+        Returns:
+            Path to the generated mp3 file
+        """
+        fd, path = tempfile.mkstemp(suffix=".mp3")
+        os.close(fd)
+
+        voice = VOICE_MAP.get(lang_code, {}).get(gender)
+        if voice:
+            await edge_tts.Communicate(text, voice).save(path)
+        else:
+            await asyncio.to_thread(gTTS(text=text, lang=lang_code).save, path)
+        return path
 
     async def translate_streaming(
         self, text_generator, on_translation_update=None

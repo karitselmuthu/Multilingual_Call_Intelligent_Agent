@@ -148,7 +148,7 @@ class CallIntelligenceAgent:
             await self.transcription_engine.stream_audio_file(audio_file_path)
 
             if not self.current_transcript:
-                return (
+                yield (
                     "❌ No speech detected",
                     "",
                     "",
@@ -163,6 +163,7 @@ class CallIntelligenceAgent:
                     self._get_emotion_badge(),
                     "No content",
                 )
+                return
 
             # Translate
             status = "🔄 Translating to Indian languages..."
@@ -250,6 +251,17 @@ class CallIntelligenceAgent:
             self.translations.get("pa", ""),
             self._get_emotion_badge(),
             self.current_analysis["summary"],
+        )
+
+    async def play_translation(
+        self, lang_code: str, gender: str = "female"
+    ) -> Optional[str]:
+        """Synthesize speech for a translated language and return the audio file path"""
+        text = self.translations.get(lang_code, "")
+        if not text or not self.translation_engine:
+            return None
+        return await self.translation_engine.text_to_speech(
+            text, lang_code, gender
         )
 
     def _get_emotion_badge(self) -> str:
@@ -356,63 +368,54 @@ def create_ui():
 
         # Translation panels
         gr.Markdown("### 🇮🇳 Indian Language Translations")
-        with gr.Row():
-            hindi_display = gr.Textbox(
-                label="🇮🇳 Hindi (हिंदी)",
-                lines=4,
-                interactive=False,
-                value="",
-            )
-            tamil_display = gr.Textbox(
-                label="🇮🇳 Tamil (தமிழ்)", lines=4, interactive=False, value=""
-            )
 
-        with gr.Row():
-            telugu_display = gr.Textbox(
-                label="🇮🇳 Telugu (తెలుగు)", lines=4, interactive=False, value=""
-            )
-            kannada_display = gr.Textbox(
-                label="🇮🇳 Kannada (ಕನ್ನಡ)",
-                lines=4,
-                interactive=False,
-                value="",
-            )
+        voice_gender = gr.Radio(
+            choices=["female", "male"],
+            value="female",
+            label="🎙️ Voice",
+        )
 
-        with gr.Row():
-            malayalam_display = gr.Textbox(
-                label="🇮🇳 Malayalam (മലയാളം)",
-                lines=4,
-                interactive=False,
-                value="",
-            )
-            marathi_display = gr.Textbox(
-                label="🇮🇳 Marathi (मराठी)",
-                lines=4,
-                interactive=False,
-                value="",
-            )
+        LANGUAGE_PANELS = [
+            ("hi", "🇮🇳 Hindi (हिंदी)"),
+            ("ta", "🇮🇳 Tamil (தமிழ்)"),
+            ("te", "🇮🇳 Telugu (తెలుగు)"),
+            ("kn", "🇮🇳 Kannada (ಕನ್ನಡ)"),
+            ("ml", "🇮🇳 Malayalam (മലയാളం)"),
+            ("mr", "🇮🇳 Marathi (मराठी)"),
+            ("gu", "🇮🇳 Gujarati (ગુજરાતી)"),
+            ("bn", "🇮🇳 Bengali (বাঙ্গালি)"),
+            ("pa", "🇮🇳 Punjabi (ਪੰਜਾਬੀ)"),
+        ]
 
-        with gr.Row():
-            gujarati_display = gr.Textbox(
-                label="🇮🇳 Gujarati (ગુજરાતી)",
-                lines=4,
-                interactive=False,
-                value="",
-            )
-            bengali_display = gr.Textbox(
-                label="🇮🇳 Bengali (বাঙ্গালি)",
-                lines=4,
-                interactive=False,
-                value="",
-            )
+        translation_displays = {}
+        translation_audio_players = {}
+        translation_play_buttons = {}
 
-        with gr.Row():
-            punjabi_display = gr.Textbox(
-                label="🇮🇳 Punjabi (ਪੰਜਾਬੀ)",
-                lines=4,
-                interactive=False,
-                value="",
-            )
+        for i in range(0, len(LANGUAGE_PANELS), 2):
+            with gr.Row():
+                for lang_code, label in LANGUAGE_PANELS[i : i + 2]:
+                    with gr.Column():
+                        translation_displays[lang_code] = gr.Textbox(
+                            label=label, lines=4, interactive=False, value=""
+                        )
+                        translation_play_buttons[lang_code] = gr.Button(
+                            "🔊 Play", size="sm"
+                        )
+                        translation_audio_players[lang_code] = gr.Audio(
+                            label=f"{label} Audio",
+                            interactive=False,
+                            show_label=False,
+                        )
+
+        hindi_display = translation_displays["hi"]
+        tamil_display = translation_displays["ta"]
+        telugu_display = translation_displays["te"]
+        kannada_display = translation_displays["kn"]
+        malayalam_display = translation_displays["ml"]
+        marathi_display = translation_displays["mr"]
+        gujarati_display = translation_displays["gu"]
+        bengali_display = translation_displays["bn"]
+        punjabi_display = translation_displays["pa"]
 
         # Analysis section
         gr.Markdown("### 🧠 AI Analysis")
@@ -447,6 +450,21 @@ def create_ui():
                 summary_display,
             ],
         )
+
+        # Wire up per-language play buttons
+        for lang_code, button in translation_play_buttons.items():
+
+            def _make_play_handler(lang_code=lang_code):
+                async def _play(gender):
+                    return await agent.play_translation(lang_code, gender)
+
+                return _play
+
+            button.click(
+                _make_play_handler(),
+                inputs=[voice_gender],
+                outputs=[translation_audio_players[lang_code]],
+            )
 
         # Instructions
         gr.Markdown("""

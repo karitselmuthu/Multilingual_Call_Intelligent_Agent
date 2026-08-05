@@ -32,7 +32,7 @@ class AnalysisEngine:
             api_key: Google Generative AI API key
         """
         genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel("gemini-1.5-flash")
+        self.model = genai.GenerativeModel("gemini-flash-latest")
         self.analysis_cache: Dict[str, tuple] = {}
 
     async def analyze_sentiment(self, text: str) -> Dict[str, any]:
