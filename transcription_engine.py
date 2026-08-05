@@ -67,6 +67,8 @@ class TranscriptionEngine:
         if not self.client:
             await self.connect()
 
+        self.full_transcript = ""
+
         transcription_config = TranscriptionConfig(
             language=self.language,
             max_delay=2.0,
