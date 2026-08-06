@@ -79,6 +79,15 @@ SPEECHMATICS_API_KEY=your_key_here
 GOOGLE_API_KEY=your_key_here
 ```
 
+Optionally, route Gemini calls through a local OmniRoute proxy instead of Google directly (useful for local model routing/caching):
+```
+USE_OMNIROUTE=true
+OMNIROUTE_BASE_URL=http://localhost:20128/v1
+OMNIROUTE_API_KEY=your_omniroute_api_key_here
+OMNIROUTE_MODEL=auto/fast
+```
+OmniRoute speaks the OpenAI-compatible `chat.completions` API, not Gemini's native protocol, so this is handled by a separate client (`openai` package) — see `config.get_omniroute_model()`. Leave `USE_OMNIROUTE=false` (default) to use Gemini directly.
+
 ## Usage
 
 ### Launch the Web UI
