@@ -12,6 +12,8 @@ import edge_tts
 import google.generativeai as genai
 from gtts import gTTS
 
+import config
+
 logger = logging.getLogger(__name__)
 
 # Neural male/female voice pairs per language (edge-tts). Punjabi has no
@@ -51,8 +53,12 @@ class TranslationEngine:
         Args:
             api_key: Google Generative AI API key
         """
-        genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel("gemini-flash-latest")
+        # genai.configure(api_key=api_key); self.model = genai.GenerativeModel("gemini-flash-latest")  # original direct-to-Google, kept for rollback
+        if config.USE_OMNIROUTE:
+            self.model = config.get_omniroute_model()
+        else:
+            genai.configure(api_key=api_key)
+            self.model = genai.GenerativeModel("gemini-flash-latest")
         self.target_languages = TARGET_LANGUAGES
         self.translation_cache: Dict[str, Dict[str, str]] = {}
 

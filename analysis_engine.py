@@ -9,6 +9,8 @@ from typing import Optional, Dict
 from enum import Enum
 import google.generativeai as genai
 
+import config
+
 logger = logging.getLogger(__name__)
 
 
@@ -31,8 +33,12 @@ class AnalysisEngine:
         Args:
             api_key: Google Generative AI API key
         """
-        genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel("gemini-flash-latest")
+        # genai.configure(api_key=api_key); self.model = genai.GenerativeModel("gemini-flash-latest")  # original direct-to-Google, kept for rollback
+        if config.USE_OMNIROUTE:
+            self.model = config.get_omniroute_model()
+        else:
+            genai.configure(api_key=api_key)
+            self.model = genai.GenerativeModel("gemini-flash-latest")
         self.analysis_cache: Dict[str, tuple] = {}
 
     async def analyze_sentiment(self, text: str) -> Dict[str, any]:

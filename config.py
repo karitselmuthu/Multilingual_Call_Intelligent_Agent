@@ -16,6 +16,33 @@ PROJECT_ROOT = Path(__file__).parent
 SPEECHMATICS_API_KEY = os.getenv("SPEECHMATICS_API_KEY", "")
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY", "")
 
+# OmniRoute (local proxy) Configuration - routes model calls through a local
+# OmniRoute instance instead of Google's endpoint when enabled. OmniRoute speaks
+# the OpenAI-compatible chat.completions API, not Gemini's native protocol, so
+# it needs its own client rather than genai's client_options endpoint override.
+USE_OMNIROUTE = os.getenv("USE_OMNIROUTE", "false").lower() == "true"
+OMNIROUTE_BASE_URL = os.getenv("OMNIROUTE_BASE_URL", "http://localhost:20128/v1")
+OMNIROUTE_API_KEY = os.getenv("OMNIROUTE_API_KEY", "omniroute-local")
+OMNIROUTE_MODEL = os.getenv("OMNIROUTE_MODEL", "auto/fast")
+
+
+def get_omniroute_model():
+    """Return a genai.GenerativeModel-compatible shim (.generate_content(prompt).text) backed by OmniRoute."""
+    from types import SimpleNamespace
+    from openai import OpenAI
+
+    client = OpenAI(base_url=OMNIROUTE_BASE_URL, api_key=OMNIROUTE_API_KEY)
+
+    class _OmniRouteModel:
+        def generate_content(self, prompt: str):
+            completion = client.chat.completions.create(
+                model=OMNIROUTE_MODEL,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            return SimpleNamespace(text=completion.choices[0].message.content)
+
+    return _OmniRouteModel()
+
 # Application Configuration
 APP_HOST = os.getenv("APP_HOST", "0.0.0.0")
 APP_PORT = int(os.getenv("APP_PORT", "7860"))
@@ -97,6 +124,11 @@ __all__ = [
     "PROJECT_ROOT",
     "SPEECHMATICS_API_KEY",
     "GOOGLE_API_KEY",
+    "USE_OMNIROUTE",
+    "OMNIROUTE_BASE_URL",
+    "OMNIROUTE_API_KEY",
+    "OMNIROUTE_MODEL",
+    "get_omniroute_model",
     "APP_HOST",
     "APP_PORT",
     "LOG_LEVEL",
