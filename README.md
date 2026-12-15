@@ -1,4 +1,5 @@
 # 🇮🇳 Indian Language Translation Agent
+[![Top language](https://img.shields.io/github/languages/top/karitselmuthu/Multilingual_Call_Intelligent_Agent?style=flat-square)](https://github.com/karitselmuthu/Multilingual_Call_Intelligent_Agent/languages)
 
 A real-time speech transcription and multi-language translation system focused on India's 9 major languages. Automatically transcribe audio and translate to Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Bengali, and Punjabi.
 
