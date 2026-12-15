@@ -1,5 +1,5 @@
 # 🇮🇳 Indian Language Translation Agent
-[![Top language](https://img.shields.io/github/languages/top/karitselmuthu/Multilingual_Call_Intelligent_Agent?style=flat-square)](https://github.com/karitselmuthu/Multilingual_Call_Intelligent_Agent/languages)
+**Languages:** [![Python 94.5%](https://img.shields.io/badge/Python-94.5%25-3776AB?style=flat-square)](https://github.com/karitselmuthu/Multilingual_Call_Intelligent_Agent/languages) [![Shell 2.6%](https://img.shields.io/badge/Shell-2.6%25-4EAA25?style=flat-square)](https://github.com/karitselmuthu/Multilingual_Call_Intelligent_Agent/languages) [![Batchfile 2.3%](https://img.shields.io/badge/Batchfile-2.3%25-6E7781?style=flat-square)](https://github.com/karitselmuthu/Multilingual_Call_Intelligent_Agent/languages) [![Dockerfile 0.6%](https://img.shields.io/badge/Dockerfile-0.6%25-2496ED?style=flat-square)](https://github.com/karitselmuthu/Multilingual_Call_Intelligent_Agent/languages)
 
 A real-time speech transcription and multi-language translation system focused on India's 9 major languages. Automatically transcribe audio and translate to Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Bengali, and Punjabi.
 
